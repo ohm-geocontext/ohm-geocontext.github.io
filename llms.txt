@@ -1,0 +1,170 @@
+# GeoContext
+
+> GeoContext publishes a map of any public dataset from a public GitHub repository. A `geocontext.json` file at the repository root describes the data files, how to draw them and what to show when a feature is clicked; the GeoContext viewer reads it at `https://geocontext.info/geocontext-front/<owner>/<repo>/map`. An optional `story.json` turns the same map into a scrolling article at `https://geocontext.info/geocontext-storybook/<owner>/<repo>/`. No fork, no build, no account, no server of your own. Apache-2.0, by OpenHistoryMap.
+
+This file is written for AI assistants that help a team (researchers, archaeologists, archivists, students, public bodies) turn their data into a GeoContext repository. It explains how to shape the data so that the map is fast, readable, citable and safe to publish. The two format specifications are the authority on field names; when they and this guide disagree, follow the specifications.
+
+## Specifications
+
+- [geocontext.json format (FORMAT.md)](https://raw.githubusercontent.com/ohm-geocontext/geocontext-front/rewrite/angular-latest/FORMAT.md): datasources, layers, styles, detail cards, basemaps, terrain, asset paths. Read it before writing a geocontext.json.
+- [story.json format (STORY_FORMAT.md)](https://raw.githubusercontent.com/ohm-geocontext/geocontext-storybook/HEAD/STORY_FORMAT.md): narrations over a map, blocks, camera, layer filters, basemap changes, generated tours.
+- [Awesome GeoContext](https://github.com/ohm-geocontext/awesome): published maps worth copying, and tools that write the format.
+
+## How publishing works
+
+1. Everything lives in one **public** GitHub repository. The viewer fetches files through jsDelivr (`https://cdn.jsdelivr.net/gh/<owner>/<repo>@HEAD/<path>`), so private repositories, and files outside GitHub that do not allow cross-origin requests, will not load.
+2. The viewer looks for `geocontext.json`, then the legacy name `gcx.json`, at the repository root.
+3. Paths inside the file are relative to the repository root (`datasets/sites.geojson`). `/<otherOwner>/<otherRepo>/path` reads from another repository; `https://…` is used as is.
+4. `?branch=<branch, tag or commit>` on the viewer URL previews another ref. Use a branch to review changes before merging.
+5. jsDelivr caches files. After pushing, purge a changed file with `https://purge.jsdelivr.net/gh/<owner>/<repo>@HEAD/<path>`, or check the new version with `?branch=<commit sha>`.
+
+## Before touching the data: ask the team
+
+Ask these questions, and do not guess the answers:
+
+- **Rights.** Who owns the data, and under which licence may it be republished? Derived files usually must keep the source's licence (CC BY-SA stays CC BY-SA). If the source says "all rights reserved", stop and say so: the team needs permission first.
+- **Sensitivity.** Do the locations need protecting? Typical cases are unexcavated archaeological sites (looting), threatened species, private houses and living people. Agree on a remedy before publishing: leave the locations out, round the coordinates (2 decimals is about 1 km), aggregate points to a grid or to municipalities, or wait until an embargo ends. Making the repository public publishes **everything** in it, including history, photos and notes, and only the team can decide to do it.
+- **Audience and question.** What should a visitor understand in ten seconds? This decides which property colours the map, which layer is on at start, and whether a story is worth writing.
+- **Credit.** How should the dataset be cited, and who are the authors?
+
+## Repository layout
+
+Use this layout unless the team already has one:
+
+```
+geocontext.json          the map (required)
+story.json               a narration (optional); stories.json for several
+datasets/*.geojson       the layers the map draws
+data/*.csv               the full tables, for reuse outside the map
+cards/<id>.html          one HTML fragment per feature, shown when it is clicked
+images/<id>.jpg          photos, drawings, plates
+scripts/                 the code that builds datasets/ and cards/ from the sources
+sources/                 raw downloads (git-ignore them if they are large or not redistributable, and fetch them with a script)
+README.md                what it is, source, licence, how to rebuild, known limits
+LICENSE                  the data licence
+CITATION.cff             how to cite it (GitHub then shows a "Cite this repository" button)
+datapackage.json         optional Frictionless Data descriptor for the tables
+```
+
+## Preparing the data
+
+### Geometry
+
+- Write **GeoJSON** (RFC 7946): WGS84 longitude/latitude, `[lon, lat]` inside geometries. `center` in geocontext.json is the opposite, `[lat, lon]`. Mixing the two up is the most common error: it moves Italy to the Horn of Africa.
+- Reproject from national grids before writing (for example EPSG:3003, 3004, 32632, 32633 or 6707 in Italy, 27700 in Britain, 2154 in France, 25832 or 25833 in Germany). Say which source CRS you assumed, and check a few known places on the map.
+- Round coordinates to 6 decimals (about 0.1 m), or fewer when the source is less precise. Extra digits only make the file bigger.
+- Fix or drop invalid geometries. Features with no geometry are ignored by the map, but keep them in the CSV.
+- Never invent coordinates. If a place has to be geocoded (gazetteer, Wikidata, Pleiades, GeoNames), store how it was placed in a property (`geo_source`, `geo_precision`: exact / settlement / region) and tell the team how many places are uncertain.
+
+### Properties
+
+- Give every feature a **stable `id`**. Use the source's own identifier where possible, and keep it unchanged across rebuilds, because cards, images, stories and other people's links depend on it.
+- Use short lowercase ASCII names without spaces (`site_type`, `year_from`). The style expressions and the `{property}` placeholders in card paths read them literally.
+- Use **readable values**: decode codes into words (`funerary`, not `titsep`), and keep the original code in another property if it is useful.
+- Store dates as **numeric years**, negative for BCE (`year_from: -27`, `year_to: 14`), plus a categorical `period` when the map colours by period. Keep uncertain ranges as ranges. Do not pick a single year without telling the team.
+- Store missing values as `null`, not `""`, `"n/a"` or `0`.
+- Keep **map layers lean**: only the properties used for styling, filtering, the popup title and card paths. The full record belongs in `data/*.csv` and in the card.
+
+### Size and speed
+
+- jsDelivr does not serve files over 20 MB, and GitHub refuses files over 100 MB. Aim for map layers under about 5 MB each, so the map opens in a few seconds on a phone.
+- With tens of thousands of points, **aggregate**: one feature per findspot, site or grid cell, with counts per category, and per-feature cards that list the individual records. Offer the full point layer as a second layer that starts hidden (`"visible": false`).
+- Simplify polygons and lines for display (with mapshaper or `ogr2ogr -simplify`) and keep the detailed version in `data/` if it matters.
+- Split by theme, not by size. One layer per thing a visitor might want to switch on or off.
+
+### Text, images and documents
+
+- Long text (descriptions, transcriptions, bibliography) goes in **one HTML fragment per feature** (`cards/{id}.html`), linked from the layer's `detail.media` with `{ "kind": "html", "src": "cards/{id}.html" }`. Use plain HTML fragments (`<h3>`, `<p>`, `<table>`, `<a>`): no `<html>` wrapper, no scripts, no inline styles that depend on a site stylesheet.
+- End each card with the source and a link back to the original record, so that every feature can be cited.
+- Photos: `{ "kind": "image", "src": "images/{id}.jpg" }`. Resize them to at most about 1600 px and 300 KB. Missing images are hidden automatically, so a sparse catalogue is fine.
+- A shared table (bibliography, finds list) can be joined to features by key with `{ "kind": "csv-row", "src": "data/bibliography.csv", "key": "site_id", "match": "{id}" }`.
+- Original documents (PDF, DOCX) can be linked with `{ "kind": "download", … }`.
+
+## Writing geocontext.json
+
+Minimal starting point:
+
+```json
+{
+  "title": "Roman milestones of Hispania",
+  "type": "2d",
+  "center": [40.2, -3.7],
+  "minzoom": 3,
+  "startzoom": 6,
+  "maxzoom": 16,
+  "background": "osm",
+  "datasources": [
+    { "name": "milestones", "type": "geojson+http+remote", "conf": { "source": "datasets/milestones.geojson" } }
+  ],
+  "layers": [
+    {
+      "name": "Milestones",
+      "type": "features",
+      "datasource": "milestones",
+      "style": {
+        "options": { "radius": 5, "fillColor": "#c0563f", "color": "#ffffff", "weight": 1, "fillOpacity": 0.85 }
+      },
+      "detail": {
+        "title": "name",
+        "media": [ { "kind": "html", "src": "cards/{id}.html" } ]
+      }
+    }
+  ]
+}
+```
+
+Good practice:
+
+- **Name layers for people** ("Findspots", "Roman provinces"): the name is shown in the layer list and used by stories. Keep it unchanged once a story refers to it.
+- **Order matters**: `layers[0]` is drawn on top. Put points above lines, and lines above polygons.
+- Mark context layers (boundaries, coastlines, grids) `"interactive": false`, so that they do not steal clicks. Start secondary layers with `"visible": false`.
+- Use `style.maplibre` for data-driven styling: `match` on a categorical property for colour, and `interpolate` on `sqrt` of a count, capped, for size. Always keep `style.options` as a fallback. Every MapLibre entry needs a `type` and no `id`/`source`.
+- Use **at most 8 categories** per colour scheme and a grey default. Prefer colour-blind-safe palettes (Okabe–Ito, or viridis for ordered values like periods), and check them against the basemap: a red layer disappears into red roads.
+- Basemaps: offer a few with `backgrounds[]` (for example a historical map, OpenStreetMap and none), and name the default in `background`. Check that the tile service covers the whole area and every zoom level you allow, and credit it in the README. A georeferenced historical map can be shipped in the repository as an `image-overlay` with `bounds: [W, S, E, N]`.
+- Set `minzoom`/`maxzoom` to what the data supports. Do not let people zoom to street level on data placed to the nearest town.
+- Validate it: the file must be strict JSON (no comments, no trailing commas), and every `datasource` named by a layer must exist.
+
+## Writing a story (optional)
+
+Write a story when the data supports an argument: a change over time, a contrast between regions, a single striking place.
+
+- `"extends": "geocontext.json"` reuses the map. The story only adds `blocks[]`, plus any layer or basemap overrides.
+- Each block can move the camera (`center` + `zoom`, a `bbox`, or `focus` on matching features), change layers (`only`, `show`, `hide`, `filter`), change the basemap, and carry text and figures. Settings carry over to later blocks until a block changes them.
+- **Every number in the prose must come from the data.** Compute it with a script, and recompute it when the data changes. Say what is missing, uncertain or out of coverage, in the text and in the README.
+- `"type": "tour"` generates one block per feature (for example the ten largest sites), which is useful for catalogues.
+- End with a sources block: who made the data, the licence, and how to cite it.
+
+## Publishing and checking
+
+1. Commit with a clear message, and push to the default branch, or to a branch you preview with `?branch=`.
+2. The team makes the repository public, if it is not already. Do not change repository visibility yourself.
+3. Open `https://geocontext.info/geocontext-front/<owner>/<repo>/map`. Check that every layer draws, that the colours read against each basemap, that clicking opens the right card, that images appear, and that the browser console shows no 404s.
+4. If there is a story, open `https://geocontext.info/geocontext-storybook/<owner>/<repo>/`, scroll through every block, and check each camera move and filter.
+5. Re-check every number in the story and README against the published files.
+6. Optionally add the map to [Awesome GeoContext](https://github.com/ohm-geocontext/awesome/blob/HEAD/CONTRIBUTING.md) with a pull request.
+
+## Checklist
+
+- [ ] Licence known, compatible and stated in LICENSE and README; the source is credited.
+- [ ] Sensitive locations agreed with the team and protected.
+- [ ] GeoJSON in WGS84 `[lon, lat]`; `center` in `[lat, lon]`.
+- [ ] Every feature has a stable `id`; property names are lowercase ASCII.
+- [ ] Map layers under about 5 MB, and no file over 20 MB.
+- [ ] Coded values decoded; dates numeric; missing values are `null`.
+- [ ] Clicking a feature shows a title and a card that cites the source.
+- [ ] Context layers non-interactive; secondary layers hidden at start.
+- [ ] README explains what, where from, how built, known limits; CITATION.cff present.
+- [ ] Build scripts in `scripts/`, so the map can be rebuilt when the source changes.
+- [ ] Viewer (and story) checked live after pushing.
+
+## Tools
+
+- [GeoContext Editor](https://github.com/ohm-geocontext/geocontext-app): desktop app to author a repository with forms and a live preview, and publish it to GitHub.
+- [GeoContext Sync for QGIS](https://github.com/ohm-geocontext/geocontext-qgis): exports a QGIS project as geocontext.json plus GeoJSON.
+- [GeoContext Front](https://github.com/ohm-geocontext/geocontext-front): the viewer.
+- [GeoContext Storybook](https://github.com/ohm-geocontext/geocontext-storybook): the story runner.
+
+## Examples
+
+- [openhistorymap/edh-inscriptions](https://github.com/openhistorymap/edh-inscriptions): 82,450 Latin inscriptions aggregated into 19,142 findspots, with one HTML card per findspot, a hidden point layer by period, a historical basemap, a story, build scripts and a Data Package.
+- [Archeolucia/theatres](https://github.com/Archeolucia/theatres): ancient theatres ([live map](https://geocontext.info/geocontext-front/Archeolucia/theatres/map)).

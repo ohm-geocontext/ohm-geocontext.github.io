@@ -19,6 +19,7 @@ no account*.)
 | `CNAME` | Custom domain → `geocontext.info`. |
 | `.nojekyll` | Serve files as-is, skip Jekyll processing. |
 | `robots.txt` / `sitemap.xml` | Crawl hints. |
+| `llms.txt` | Guide for AI assistants helping a team prepare and publish data for GeoContext ([llms.txt](https://llmstxt.org) convention). |
 
 ## Develop
 

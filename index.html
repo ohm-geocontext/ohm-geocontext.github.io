@@ -6,6 +6,7 @@
 <title>GeoContext — publish a map of any public dataset</title>
 <meta name="description" content="GeoContext is a free, declarative way to publish a map of any public dataset. Drop a geocontext.json in a public GitHub repo and open it as an interactive map — or add a story.json and read it as a scrolling article that moves the map. No fork, no build, no account. Apache-2.0, by OpenHistoryMap.">
 <link rel="canonical" href="https://geocontext.info/">
+<link rel="help" type="text/markdown" href="/llms.txt" title="Guide for AI assistants: preparing data for GeoContext">
 <meta name="theme-color" content="#f5f0e8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)">
 
@@ -246,7 +247,7 @@
         </div>
         <div class="actions">
           <a class="btn primary" href="https://geocontext.info/geocontext-front/Archeolucia/theatres/map">See a live map</a>
-          <a class="btn ghost" href="https://github.com/ohm-geocontext/geocontext-front/blob/HEAD/FORMAT.md">Read the spec</a>
+          <a class="btn ghost" href="https://github.com/ohm-geocontext/geocontext-front/blob/rewrite/angular-latest/FORMAT.md">Read the spec</a>
         </div>
       </div>
       <div class="hero-mark" aria-hidden="true">
@@ -363,6 +364,7 @@
       </div>
       <p class="byhand">…or skip the tools entirely — a <code>geocontext.json</code> is small enough to write by hand in any text editor.</p>
       <p class="byhand">More tools, and maps published with the format, are listed in <a href="/awesome/">Awesome GeoContext</a>.</p>
+      <p class="byhand">Preparing data with an AI assistant? Give it <a href="/llms.txt"><code>geocontext.info/llms.txt</code></a>: a guide to shaping, licensing and publishing a team’s data for GeoContext.</p>
     </div>
   </section>
 
@@ -512,7 +514,7 @@
           </blockquote>
         </div>
         <ul class="meta-list">
-          <li><span class="ico">§</span><span><b>An open format.</b> The spec lives in <a href="https://github.com/ohm-geocontext/geocontext-front/blob/HEAD/FORMAT.md">FORMAT.md</a> — every field documented, no proprietary extensions.</span></li>
+          <li><span class="ico">§</span><span><b>An open format.</b> The spec lives in <a href="https://github.com/ohm-geocontext/geocontext-front/blob/rewrite/angular-latest/FORMAT.md">FORMAT.md</a> — every field documented, no proprietary extensions.</span></li>
           <li><span class="ico">⚖</span><span><b>Apache-2.0.</b> Use it, embed it, fork it. Libraries publish to GitHub Packages under <code class="mono">@openhistorymap/*</code>.</span></li>
           <li><span class="ico">@</span><span><b>Cite this repository.</b> Each tool ships a <code class="mono">CITATION.cff</code> so GitHub renders a “Cite” button.</span></li>
           <li><span class="ico">⌖</span><span><b>Made in Bologna</b> by <a href="https://www.openhistorymap.org">OpenHistoryMap</a> — archaeologists and developers, since 2015.</span></li>
@@ -536,9 +538,10 @@
           <li><a href="#toolkit">Toolkit</a></li>
           <li><a href="#renders">What it renders</a></li>
           <li><a href="#stories">Stories</a></li>
-          <li><a href="https://github.com/ohm-geocontext/geocontext-front/blob/HEAD/FORMAT.md">Format spec</a></li>
+          <li><a href="https://github.com/ohm-geocontext/geocontext-front/blob/rewrite/angular-latest/FORMAT.md">Format spec</a></li>
           <li><a href="https://github.com/ohm-geocontext/geocontext-storybook/blob/HEAD/STORY_FORMAT.md">Story spec</a></li>
           <li><a href="/awesome/">Awesome GeoContext</a></li>
+          <li><a href="/llms.txt">Guide for AI assistants</a></li>
         </ul>
       </div>
       <div class="foot-col">
